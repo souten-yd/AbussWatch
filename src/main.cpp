@@ -16,7 +16,7 @@ static bool bufferOK=false,imuReady=false,sound=true;
 static uint32_t best=0,lastTick=0,lastFrame=0,lastAudio=0,frameCount=0,statAt=0;
 static float baseX=0,baseY=0,gx=0,gy=0,gz=1;
 static uint32_t imuAt=0,rumbleUntil=0,lastBeat=0;
-static bool rumbling=false,prefsOK=false;
+static bool rumbling=false,prefsOK=false,audioActive=false;
 static uint32_t renderMicros=0,rendered=0;
 static Vec animDir[48];
 static int W=466,H=466,beat=0;
@@ -76,10 +76,10 @@ static void input(){
  }
  if(game.state==State::Upgrade&&tap){for(int i=0;i<3;i++)if(std::abs(y-(-39+i*34))<=13&&std::abs(x)<=76){game.choose(i);if(game.mode==Mode::Tilt)calibrate();return;}return;}
  if(game.state==State::Dead&&tap){game.state=State::Menu;return;}
- if(game.state==State::Paused&&tap){if(y<-12){game.state=State::Playing;game.target=game.player;if(game.mode==Mode::Tilt)calibrate();}else if(y<22&&M5.Imu.isEnabled()){game.mode=game.mode==Mode::Touch?Mode::Tilt:Mode::Touch;game.target=game.player;game.setTilt({});if(game.mode==Mode::Tilt)calibrate();}else if(y<50){sound=!sound;}else game.state=State::Menu;return;}
+ if(game.state==State::Paused&&tap){if(y<-12){game.state=State::Playing;game.target=game.player;if(game.mode==Mode::Tilt)calibrate();}else if(y<22){if(M5.Imu.isEnabled()||game.mode==Mode::Tilt){game.mode=game.mode==Mode::Touch?Mode::Tilt:Mode::Touch;game.target=game.player;game.setTilt({});if(game.mode==Mode::Tilt)calibrate();}}else if(y<50){sound=!sound;}else game.state=State::Menu;return;}
  if(game.state!=State::Playing)return;
  if(tap&&y>92){game.state=State::Paused;return;}
- if(game.mode==Mode::Touch){if(t.isPressed()&&y<=92)game.setTarget({x,y});}
+ if(game.mode==Mode::Touch){if((tap||t.isPressed())&&y<=92)game.setTarget({x,y});}
  else motion();
 }
 static void triangle(Vec a,Vec b,Vec c,uint16_t col){int x=X(a.x),y=Y(a.y),u=X(b.x),v=Y(b.y),q=X(c.x),t=Y(c.y);int left=std::min(x,std::min(u,q)),top=std::min(y,std::min(v,t));mark(left-1,top-1,std::max(x,std::max(u,q))-left+3,std::max(y,std::max(v,t))-top+3);canvas.fillTriangle(x,y,u,v,q,t,col);}
@@ -166,7 +166,9 @@ static void audio(uint32_t now,bool attack,bool kill,bool wave,bool hurt){
  bool active=game.state==State::Playing;
  if(rumbling&&(!active||int32_t(now-rumbleUntil)>=0)){M5.Power.setVibration(0);rumbling=false;}
  if(hurt&&active){M5.Power.setVibration(40);rumbling=true;rumbleUntil=now+65;}
- if(!sound||(!active&&!wave)){M5.Speaker.stop();return;}
+ if(!sound){if(audioActive){M5.Speaker.stop();audioActive=false;}return;}
+ if(!active){if(audioActive){M5.Speaker.stop(0);M5.Speaker.stop(2);if(!wave&&game.state!=State::Upgrade)M5.Speaker.stop(1);audioActive=false;}if(wave)M5.Speaker.tone(660,180,1,true);return;}
+ audioActive=true;
  static const int notes[]={110,110,165,130,110,196,165,130,98,98,147,123,98,165,147,123};
  if(active&&now-lastBeat>=150){lastBeat=now;int note=notes[beat++%16];M5.Speaker.tone(note,120,0,true);if(beat%4==1)M5.Speaker.tone(note*2,100,2,true);}
  if(wave){M5.Speaker.tone(660,180,1,true);lastAudio=now;}
