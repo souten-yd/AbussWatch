@@ -45,14 +45,14 @@ struct Game {
  void begin(Mode m,uint32_t seed){this->~Game();new(this) Game;mode=m;rng=seed?seed:1;state=State::Playing;}
  void setTarget(Vec v){target=bounded(v);}
  void setTilt(Vec v){tilt=bounded(v,1);}
- int maxLevel(int k)const{switch(k){case Tempo:return 24;case Reach:return 6;case Speed:return 14;case Armor:return 12;default:break;}return 10000;}
+ int maxLevel(int k)const{switch(k){case Tempo:return 24;case Reach:return 6;case Speed:return 12;case Armor:return 12;default:break;}return 10000;}
  void nextWave(){if(wave<1000000)++wave;time=spawnTimer=attackTimer=orbitTimer=0;bossSpawned=bossKilled=false;for(auto& e:enemies)e.live=false;for(auto& f:particles)f.life=0;for(auto& s:stains)s.life=0;for(auto& s:strikes)s.life=0;slash=0;invuln=1;state=State::Playing;target=player;tilt={};}
  void choose(int i){if(state!=State::Upgrade||i<0||i>2)return;int k=choices[i];if(levels[k]<maxLevel(k))++levels[k];if(k==Heal){maxHP=std::min(100000.f,maxHP+30);hp=maxHP;}else hp=std::min(maxHP,hp+10);nextWave();}
- void offer(){for(int i=0;i<3;++i){int k=0;for(int tries=0;tries<Count*2;++tries){k=random()%Count;if(levels[k]<maxLevel(k)&&(i==0||k!=choices[0])&&(i<2||k!=choices[1]))break;}while((i>0&&k==choices[0])||(i>1&&k==choices[1]))k=(k+1)%Count;choices[i]=k;}state=State::Upgrade;waveEvent=true;}
+ void offer(){for(int i=0;i<3;++i){int eligible[Count],n=0;for(int k=0;k<Count;k++)if(levels[k]<maxLevel(k)&&(i==0||k!=choices[0])&&(i<2||k!=choices[1]))eligible[n++]=k;if(!n){for(int k=0;k<Count;k++)if((i==0||k!=choices[0])&&(i<2||k!=choices[1]))eligible[n++]=k;}choices[i]=eligible[random()%n];}state=State::Upgrade;waveEvent=true;}
  void burst(Vec p,uint8_t k,int n){for(int i=0;i<n;i++){auto& f=particles[fxIndex++%FX];float a=rand01()*2*PI,v=12+rand01()*60;f.p=p;f.v={std::cos(a)*v,std::sin(a)*v};f.life=f.maxLife=.25f+rand01()*.65f;f.kind=k;}fxIndex%=FX;}
  void stain(Vec p,uint8_t k){auto& s=stains[stIndex++%ST];s.p=p;s.life=4+rand01()*5;s.kind=k;s.size=2+random()%5;stIndex%=ST;}
  void bolt(Vec a,Vec b,uint8_t k){auto& s=strikes[strIndex++%STR];s.from=a;s.to=b;s.life=.22f;s.kind=k;strIndex%=STR;}
- bool spawn(bool boss=false){for(int i=boss?0:1;i<EN;++i){auto& e=enemies[i];if(!e.live){float a=rand01()*2*PI; e.p={std::cos(a)*(R+3),std::sin(a)*(R+3)};e.kind=boss?3:random()%3;float w=std::min(300.f,float(wave));e.hp=(boss?130:12+e.kind*7)+w*(boss?14:2.4f);e.maxHp=e.hp;e.slow=0;e.speed=boss?13:std::min(40.f,11.f+e.kind*4+w*.4f);e.flash=0;e.live=true;return true;}}return false;}
+ bool spawn(bool boss=false){for(int i=boss?0:1;i<(boss?1:EN);++i){auto& e=enemies[i];if(!e.live){float a=rand01()*2*PI; e.p={std::cos(a)*(R+3),std::sin(a)*(R+3)};e.kind=boss?3:random()%3;float w=std::min(300.f,float(wave));e.hp=(boss?130:12+e.kind*7)+w*(boss?14:2.4f);e.maxHp=e.hp;e.slow=0;e.speed=boss?13:std::min(40.f,11.f+e.kind*4+w*.4f);e.flash=0;e.live=true;return true;}}return false;}
  void hurt(Enemy& e,float amount){if(!e.live)return;e.hp-=amount;e.flash=.12f;if(e.hp<=0){e.live=false;if(kills<UINT32_MAX)++kills;killEvent=true;burst(e.p,e.kind==1?1:0,e.kind==3?45:12);stain(e.p,e.kind==1?1:0);shake=std::max(shake,e.kind==3?.25f:.08f);if(e.kind==3)bossKilled=true;}}
  void attack(){attackEvent=true;slash=.24f;attackTimer=interval();Enemy* nearest=nullptr;float best=1e9f;for(auto& e:enemies)if(e.live){float d=(e.p-player).len();if(d<best){nearest=&e;best=d;}}if(nearest)attackDir=(nearest->p-player).unit();if(attackDir.len()<.01f)attackDir={1,0};for(auto& e:enemies)if(e.live&&(e.p-player).len()<=radius()){e.p=bounded(e.p+(e.p-player).unit()*5,R+3);hurt(e,damage());}
   if(levels[Thunder]){Vec origin=player;for(int n=0;n<std::min(6,levels[Thunder]);++n){Enemy* t=nullptr;float d=75;for(auto& e:enemies)if(e.live&&e.flash<=0){float l=(e.p-origin).len();if(l<d){d=l;t=&e;}}if(!t)break;bolt(origin,t->p,2);origin=t->p;hurt(*t,10+levels[Thunder]*5.f);}}
@@ -70,7 +70,7 @@ struct Game {
   for(auto& s:stains)if(s.life>0)s.life-=dt;
   for(auto& s:strikes)if(s.life>0)s.life-=dt;
   if(bossWave()&&!bossSpawned&&time>=3){bossSpawned=spawn(true);}
-  spawnTimer-=dt;if(spawnTimer<=0&&time<duration()){spawn();spawnTimer=std::max(.16f,.8f-.025f*std::min(wave,25u));}
+  spawnTimer-=dt;if(spawnTimer<=0&&time<duration()){spawn();spawnTimer=std::max(.16f,.8f-.025f*std::min<uint32_t>(wave,25));}
   for(auto& e:enemies)if(e.live){e.flash=std::max(0.f,e.flash-dt);e.slow=std::max(0.f,e.slow-dt);Vec v=player-e.p;float r=e.kind==3?14:6;if(v.len()>r)e.p=e.p+v.unit()*e.speed*dt*(e.slow>0?.52f:1.f);
    if(v.len()<r+2&&invuln<=0){hp-=std::max(1.f,(e.kind==3?16.f:7.f)+std::min(15.f,wave*.25f)-levels[Armor]);invuln=.65f;shake=.16f;hurtEvent=true;burst(player,0,9);}}
   if(hp<=0){hp=0;state=State::Dead;return;}
