@@ -1,7 +1,7 @@
 # AbussWatch — 開発方針
 
 ## Prototype
-Tap destination / drag or calibrated accelerometer tilt; all attacks automatic. 30-second waves, three distinct randomized blessings, boss every fifth wave. Offline procedural graphics, venom and impact particles, lightning, simple tone audio, best kills persisted. No real-device performance claims.
+Tap destination / drag or calibrated gyro/accelerometer tilt; all attacks automatic. 30-second waves, three distinct randomized blessings, boss every fifth wave. Offline procedural graphics, venom and impact particles, lightning, ten upgrade types including frost and orbit blades, synthesized music and procedural PCM effects, damage vibration, best kills persisted. No real-device performance claims.
 
 ## Graphics architecture and acceptance
 - Static arena rendered once into a PSRAM RGB565 backdrop. Composite dynamic objects once per frame, restore previous 32x32 tile footprints from backdrop, then transfer the union of old and new dirty tiles as horizontal runs using clipping. Full redraw only for screen transitions. Menus update on input/state changes.
@@ -12,6 +12,6 @@ Tap destination / drag or calibrated accelerometer tilt; all attacks automatic. 
 - Preserve old/new bounds including overshoot and effect tails. Test clipping at circular panel edges. Use 25–30 fps target only until measured.
 
 ## Audio and game expansion
-- Replace tone prototype with original/licensed compressed music, sampled SFX and voice clips, with nonblocking bounded mixer; verify I2S and storage budget. Add haptics and configurable intensity.
-- Expand character, enemy and boss animation, weapons, evolutions and permanent progression. Add save/resume and difficulty scaling. Add gyro/accelerometer fusion and sensitivity/calibration UI after axis validation.
+- Expand synthesized sequence and procedural PCM effects into original/licensed compressed music, richer sampled SFX and voice clips; verify I2S and storage budget. Add configurable haptic intensity.
+- Expand character, enemy and boss animation, weapons, evolutions and permanent progression. Add save/resume and difficulty scaling. Verify existing gyro/accelerometer fusion and add sensitivity/calibration UI after axis validation.
 - Validate clean firmware build, upload, orientation, touch, IMU, audio, display updates and prolonged play. Release only after physical testing.
