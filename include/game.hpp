@@ -2,6 +2,7 @@
 #include <cmath>
 #include <cstdint>
 #include <algorithm>
+#include <new>
 namespace abyss {
 constexpr float PI=3.14159265f;
 constexpr float R=88.f;
@@ -41,7 +42,7 @@ struct Game {
  float damage()const{return 18.f+8.f*levels[Blade];}
  float interval()const{return std::max(.18f,.68f/(1.f+.12f*levels[Tempo]));}
  float speed()const{return std::min(95.f,45.f*(1+.08f*levels[Speed]));}
- void begin(Mode m,uint32_t seed){*this=Game{};mode=m;rng=seed?seed:1;state=State::Playing;}
+ void begin(Mode m,uint32_t seed){this->~Game();new(this) Game;mode=m;rng=seed?seed:1;state=State::Playing;}
  void setTarget(Vec v){target=bounded(v);}
  void setTilt(Vec v){tilt=bounded(v,1);}
  void nextWave(){if(wave<1000000)++wave;time=spawnTimer=attackTimer=0;bossSpawned=bossKilled=false;for(auto& e:enemies)e.live=false;state=State::Playing;target=player;tilt={};}
